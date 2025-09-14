@@ -1,0 +1,100 @@
+version: '3.8'
+
+services:
+  # Development version of the main application
+  deep-agent:
+    build:
+      context: .
+      target: dev
+    container_name: deep-agent-dev
+    ports:
+      - "3000:3000"
+      - "9229:9229"  # Debug port
+    environment:
+      - NODE_ENV=development
+      - DATABASE_HOST=postgres
+      - DATABASE_PORT=5432
+      - DATABASE_USERNAME=deep_agent
+      - DATABASE_PASSWORD=deep_agent_password
+      - DATABASE_NAME=deep_agent
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - BULLMQ_REDIS_HOST=redis
+      - BULLMQ_REDIS_PORT=6379
+      - VECTOR_STORE_HOST=chromadb
+      - VECTOR_STORE_PORT=8000
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - JWT_SECRET=dev_jwt_secret
+      - DEBUG=true
+      - ENABLE_SWAGGER=true
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      chromadb:
+        condition: service_healthy
+    networks:
+      - deep-agent-network
+    restart: unless-stopped
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - ./logs:/app/logs
+    command: npm run start:debug
+
+  # Include all services from main compose
+  postgres:
+    extends:
+      file: docker-compose.yml
+      service: postgres
+
+  redis:
+    extends:
+      file: docker-compose.yml
+      service: redis
+
+  chromadb:
+    extends:
+      file: docker-compose.yml
+      service: chromadb
+
+  prometheus:
+    extends:
+      file: docker-compose.yml
+      service: prometheus
+
+  grafana:
+    extends:
+      file: docker-compose.yml
+      service: grafana
+
+  redis-commander:
+    extends:
+      file: docker-compose.yml
+      service: redis-commander
+    profiles:
+      - dev
+
+  pgadmin:
+    extends:
+      file: docker-compose.yml
+      service: pgadmin
+    profiles:
+      - dev
+
+networks:
+  deep-agent-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  chromadb_data:
+    driver: local
+  prometheus_data:
+    driver: local
+  grafana_data:
+    driver: local
